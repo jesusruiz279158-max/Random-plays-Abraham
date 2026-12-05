@@ -19,14 +19,14 @@ public class Pelicula {
     
     //Tamaño total del registro en bytes:
     // int(4) + codPel(14) + cliente(60) + tel(24) + fecha(20) + double(8) + boolean(1) + boolean(1) = 132 bytes
-    public static final int TAMANO_REGISTRO = 132;
+    public static final int TAMANO_REGISTRO = 231;
     
     private int idPelicula;
     private String codigo;
     private String titulo;
     private String genero;
     private String sinopsis;
-    private Double precioRenta;
+    private double precioRenta;
     private int copiasDisponibles;
     private boolean activo;
     
@@ -34,8 +34,20 @@ public class Pelicula {
     public Pelicula() {
         this.activo = true;
     }
+    
+    //Constructor usado por TareaImportación y formularios de alta
+    public Pelicula(String codigo, String titulo, String genero, String sinopsis, double precioRenta, int copiasDisponibles) {
+        this.codigo = codigo;
+        this.titulo = titulo;
+        this.genero = genero;
+        this.sinopsis = sinopsis;
+        this.precioRenta = precioRenta;
+        this.copiasDisponibles = copiasDisponibles;
+        this.activo = true;
+    }
 
-    public Pelicula(int idPelicula, String codigo, String titulo, String genero, String sinopsis, Double precioRenta, int copiasDisponibles, boolean activo) {
+    //Constructor completo de 8 parámetros
+    public Pelicula(int idPelicula, String codigo, String titulo, String genero, String sinopsis, double precioRenta, int copiasDisponibles, boolean activo) {
         this.idPelicula = idPelicula;
         this.codigo = codigo;
         this.titulo = titulo;
@@ -45,7 +57,7 @@ public class Pelicula {
         this.copiasDisponibles = copiasDisponibles;
         this.activo = activo;
     }
-
+    
     public int getIdPelicula() {
         return idPelicula;
     }
@@ -53,7 +65,16 @@ public class Pelicula {
     public void setIdPelicula(int idPelicula) {
         this.idPelicula = idPelicula;
     }
+    
+        // Alias para compatibilidad con GestorPeliculasRAF
+    public int getId() {
+        return idPelicula;
+    }
 
+    public void setId(int id) {
+        this.idPelicula = id;
+    }
+    
     public String getCodigo() {
         return codigo;
     }
@@ -86,11 +107,11 @@ public class Pelicula {
         this.sinopsis = sinopsis;
     }
 
-    public Double getPrecioRenta() {
+    public double getPrecioRenta() {
         return precioRenta;
     }
 
-    public void setPrecioRenta(Double precioRenta) {
+    public void setPrecioRenta(double precioRenta) {
         this.precioRenta = precioRenta;
     }
 
@@ -112,7 +133,6 @@ public class Pelicula {
     
     /**
      * Convierte los datos de la película para exportarla CSV.
-     *
      */
     public String toCSV() {
         return idPelicula + "," + codigo + "," + titulo.replace(",", " ") + ","
@@ -124,9 +144,5 @@ public class Pelicula {
     public String toString() {
         return codigo + " - " + titulo + " ($" + precioRenta + ")";
     }
-    
-    
-    
-    
-    
+ 
 }
