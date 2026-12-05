@@ -95,8 +95,8 @@ public class TareaImportacion extends SwingWorker<Integer, String> {
 
                         publish("Importando: " + titulo + " (" + porcentaje + "%)");
 
-                        // Breve pausa opcional para apreciar el avance en archivos pequeños
-                        Thread.sleep(50);
+                        // Pausa para apreciar el avance en archivos pequeños
+                        Thread.sleep(450);
                     } catch (NumberFormatException ex) {
                         publish("Línea " + lineaActual + " omitida por formato numérico inválido.");
                     }

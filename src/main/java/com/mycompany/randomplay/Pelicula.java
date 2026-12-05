@@ -11,15 +11,13 @@ package com.mycompany.randomplay;
  */
 public class Pelicula {
     
-    //Longitudes maximas en caracteres de los campos de texto
-    public static final int LONG_CODIGO = 7;
-    public static final int LONG_TITULO = 35;
-    public static final int LONG_GENERO = 15;
-    public static final int LONG_SINOPSIS = 50;
-    
-    //Tamaño total del registro en bytes:
-    // int(4) + codPel(14) + cliente(60) + tel(24) + fecha(20) + double(8) + boolean(1) + boolean(1) = 132 bytes
-    public static final int TAMANO_REGISTRO = 231;
+    public static final int LONG_CODIGO = 7;     // 14 bytes
+public static final int LONG_TITULO = 35;    // 70 bytes
+public static final int LONG_GENERO = 15;    // 30 bytes
+public static final int LONG_SINOPSIS = 150; // 300 bytes (antes 50)
+
+// Total: 4 + 14 + 70 + 30 + 300 + 8 + 4 + 1 = 431 bytes
+public static final int TAMANO_REGISTRO = 4 + (LONG_CODIGO + LONG_TITULO + LONG_GENERO + LONG_SINOPSIS) * 2 + 8 + 4 + 1;
     
     private int idPelicula;
     private String codigo;

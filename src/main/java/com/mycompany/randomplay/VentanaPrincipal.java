@@ -20,8 +20,8 @@ import javax.swing.table.DefaultTableModel;
  */
 public class VentanaPrincipal extends javax.swing.JFrame {
     
-    private final GestorPeliculasRAF gestorPeliculas = new GestorPeliculasRAF("peliculas.dat");
-    private final GestorRentaRAF gestorRentas = new GestorRentaRAF("rentas.dat");
+    private final GestorPeliculasRAF gestorPeliculas = new GestorPeliculasRAF("datos/peliculas.dat");
+    private final GestorRentaRAF gestorRentas = new GestorRentaRAF("datos/rentas.dat");
     private HiloAutoguardado hiloAutoguardado;
     private int idPeliculaSeleccionada = -1;
     private int idRentaSeleccionada = -1;
@@ -32,6 +32,13 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     /** Creates new form VentanaPrincipal */
     public VentanaPrincipal() {
         initComponents();
+        recargarTablaPeliculas("", "Todos");
+        recargarComboPeliculasDisponibles();
+        recargarTablaRentas();
+        setLocationRelativeTo(null);
+
+        hiloAutoguardado = new HiloAutoguardado(gestorPeliculas, gestorRentas, lblEstadoBarra, 30);
+        hiloAutoguardado.start();
     }
 
     private void recargarTablaPeliculas(String textoFiltro, String generoFiltro) {
@@ -64,11 +71,11 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }
 
     private void recargarComboPeliculasDisponibles() {
-        DefaultComboBoxModel<Pelicula> modeloCombo = new DefaultComboBoxModel<>();
+        DefaultComboBoxModel<String> modeloCombo = new DefaultComboBoxModel<>();
         try {
             for (Pelicula p : gestorPeliculas.listarActivas()) {
                 if (p.getCopiasDisponibles() > 0) {
-                    modeloCombo.addElement(p);
+                    modeloCombo.addElement(p.getCodigo() + " - " + p.getTitulo());
                 }
             }
             cmbPeliculasRenta.setModel(modeloCombo);
@@ -79,12 +86,20 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }
 
     private void actualizarMontoSeleccionado() {
-        Pelicula seleccionada = (Pelicula) cmbPeliculasRenta.getSelectedItem();
-        if (seleccionada != null) {
-            lblMontoRenta.setText(String.format("$ %.2f", seleccionada.getPrecioRenta()));
-        } else {
-            lblMontoRenta.setText("$ 0.00");
+        Object seleccion = cmbPeliculasRenta.getSelectedItem();
+        if (seleccion != null) {
+            String codigo = seleccion.toString().split(" - ")[0].trim();
+            try {
+                Pelicula p = gestorPeliculas.buscarPorCodigo(codigo);
+                if (p != null) {
+                    lblMontoRenta.setText(String.format("$ %.2f", p.getPrecioRenta()));
+                    return;
+                }
+            } catch (Exception ex) {
+                // Ignorar y mostrar $ 0.00
+            }
         }
+        lblMontoRenta.setText("$ 0.00");
     }
 
     private void recargarTablaRentas() {
@@ -129,7 +144,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
         jPanel10 = new javax.swing.JPanel();
         lblEstadoBarra = new javax.swing.JLabel();
-        jProgressBar1 = new javax.swing.JProgressBar();
+        barraProgreso = new javax.swing.JProgressBar();
         jTabbedPane1 = new javax.swing.JTabbedPane();
         jPanel1 = new javax.swing.JPanel();
         jPanel3 = new javax.swing.JPanel();
@@ -185,17 +200,16 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         menuImportarCSV = new javax.swing.JMenuItem();
         menuExportarCSV = new javax.swing.JMenuItem();
         menuRespaldo = new javax.swing.JMenuItem();
-        menuRestaurar = new javax.swing.JMenuItem();
         menuSalir = new javax.swing.JMenuItem();
         menuLimpiar = new javax.swing.JMenu();
         menuBuscarReemplazar = new javax.swing.JMenuItem();
         menuLimpiarFormulario = new javax.swing.JMenuItem();
         jMenu3 = new javax.swing.JMenu();
         menuAcercaDe = new javax.swing.JMenuItem();
+        menuRestaurar = new javax.swing.JMenuItem();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Random Play - Sistema de Gestión de Videoclub");
-        setPreferredSize(new java.awt.Dimension(1100, 680));
         addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent evt) {
                 formWindowClosing(evt);
@@ -212,8 +226,8 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         lblEstadoBarra.setText("Sistema listo. Autoguardado activo...");
         jPanel10.add(lblEstadoBarra);
 
-        jProgressBar1.setStringPainted(true);
-        jPanel10.add(jProgressBar1);
+        barraProgreso.setStringPainted(true);
+        jPanel10.add(barraProgreso);
 
         getContentPane().add(jPanel10, java.awt.BorderLayout.SOUTH);
 
@@ -329,7 +343,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                 .addComponent(txtPrecio, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jLabel7)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 17, Short.MAX_VALUE)
                 .addComponent(spnCopias, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
@@ -515,7 +529,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                     .addComponent(lblMontoRenta))
                 .addGap(28, 28, 28)
                 .addComponent(btnRegistrarRenta)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap(93, Short.MAX_VALUE))
         );
 
         jPanel2.add(jPanel7, java.awt.BorderLayout.WEST);
@@ -580,10 +594,6 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         menuRespaldo.addActionListener(this::menuRespaldoActionPerformed);
         jMenu1.add(menuRespaldo);
 
-        menuRestaurar.setText("Restaurar Respaldo");
-        menuRestaurar.addActionListener(this::menuRestaurarActionPerformed);
-        jMenu1.add(menuRestaurar);
-
         menuSalir.setText("Salir");
         menuSalir.addActionListener(this::menuSalirActionPerformed);
         jMenu1.add(menuSalir);
@@ -608,6 +618,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         menuAcercaDe.addActionListener(this::menuAcercaDeActionPerformed);
         jMenu3.add(menuAcercaDe);
 
+        menuRestaurar.setText("Restaurar Respaldo");
+        menuRestaurar.addActionListener(this::menuRestaurarActionPerformed);
+        jMenu3.add(menuRestaurar);
+
         jMenuBar1.add(jMenu3);
 
         setJMenuBar(jMenuBar1);
@@ -619,6 +633,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         JFileChooser chooser = new JFileChooser();
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             File archivoCSV = chooser.getSelectedFile();
+            barraProgreso.setValue(0);
             TareaImportacion tarea = new TareaImportacion(archivoCSV, gestorPeliculas, barraProgreso, lblEstadoBarra, () -> {
                 recargarTablaPeliculas("", "Todos");
                 recargarComboPeliculasDisponibles();
@@ -632,7 +647,8 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         chooser.setSelectedFile(new File("catalogo_random_play.csv"));
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             try {
-                GestorArchivosUtil.exportarPeliculasCSV(gestorPeliculas.listarActivas(), chooser.getSelectedFile());
+                java.util.ArrayList<Pelicula> lista = new java.util.ArrayList<>(gestorPeliculas.listarActivas());
+                GestorArchivosUtil.exportarPeliculasCSV(lista, chooser.getSelectedFile().getAbsolutePath());
                 lblEstadoBarra.setText("Catálogo exportado a CSV correctamente.");
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Error al exportar CSV: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -642,16 +658,19 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
     private void menuRespaldoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuRespaldoActionPerformed
         try {
-            GestorArchivosUtil.crearRespaldo("peliculas.dat", "rentas.dat");
-            lblEstadoBarra.setText("Copia de seguridad (.bak) creada correctamente.");
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error al respaldar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        GestorArchivosUtil.respaldarArchivoBinario("datos/peliculas.dat", "respaldos/peliculas.bak");
+        GestorArchivosUtil.respaldarArchivoBinario("datos/rentas.dat", "respaldos/rentas.bak");
+        lblEstadoBarra.setText("Copia de seguridad creada en carpeta respaldos/.");
+    } catch (Exception ex) {
+        JOptionPane.showMessageDialog(this, "Error al respaldar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+}
     }//GEN-LAST:event_menuRespaldoActionPerformed
 
     private void menuAcercaDeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuAcercaDeActionPerformed
         JOptionPane.showMessageDialog(this,
-                "Random Play - Sistema de Gestión de Videoclub\nPersistencia binaria RAF, Regex y Concurrencia Swing.",
+                "Random Play - Sistema de Gestión de Videoclub\n"
+                + "Persistencia binaria RAF, Regex y Concurrencia Swing.\n\n"
+                + "En caso de dudas llamar al siguiente número: +52 622 100 4474",
                 "Acerca de Random Play",
                 JOptionPane.INFORMATION_MESSAGE);
     }//GEN-LAST:event_menuAcercaDeActionPerformed
@@ -760,21 +779,29 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_txtFechaRentaActionPerformed
 
     private void btnRegistrarRentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarRentaActionPerformed
-        Pelicula cinta = (Pelicula) cmbPeliculasRenta.getSelectedItem();
+        Object seleccion = cmbPeliculasRenta.getSelectedItem();
+        if (seleccion == null) {
+            JOptionPane.showMessageDialog(this, "No hay cintas disponibles para rentar.");
+            return;
+        }
+        String codigoCinta = seleccion.toString().split(" - ")[0].trim();
+
         String cliente = txtNombreCliente.getText().trim();
         String telefono = txtTelefonoCliente.getText().trim();
         String fecha = txtFechaRenta.getText().trim();
 
-        if (cinta == null || cinta.getCopiasDisponibles() <= 0) {
-            JOptionPane.showMessageDialog(this, "No hay copias disponibles de esta cinta.");
-            return;
-        }
         if (cliente.isEmpty() || telefono.isEmpty() || fecha.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Completa los datos del cliente y la fecha.");
             return;
         }
 
         try {
+            Pelicula cinta = gestorPeliculas.buscarPorCodigo(codigoCinta);
+            if (cinta == null || cinta.getCopiasDisponibles() <= 0) {
+                JOptionPane.showMessageDialog(this, "No hay copias disponibles de esta cinta.");
+                return;
+            }
+
             Renta nuevaRenta = new Renta(0, cinta.getCodigo(), cliente, telefono, fecha, cinta.getPrecioRenta(), false, true);
             gestorRentas.agregar(nuevaRenta);
 
@@ -794,8 +821,8 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
     private void formWindowClosing(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosing
         if (hiloAutoguardado != null && hiloAutoguardado.isAlive()) {
-            hiloAutoguardado.detener();
-        }
+        hiloAutoguardado.detener();
+    }
     }//GEN-LAST:event_formWindowClosing
 
     private void btnMarcarDevueltaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMarcarDevueltaActionPerformed
@@ -884,18 +911,19 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_btnEliminarRentaActionPerformed
 
     private void menuRestaurarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuRestaurarActionPerformed
-        int confirm = JOptionPane.showConfirmDialog(this, "¿Restaurar los datos desde el último respaldo? Se sobrescribirán los cambios actuales.", "Confirmar restauración", JOptionPane.YES_NO_OPTION);
-        if (confirm == JOptionPane.YES_OPTION) {
-            try {
-                GestorArchivosUtil.restaurarRespaldo("peliculas.dat", "rentas.dat");
-                recargarTablaPeliculas("", "Todos");
-                recargarComboPeliculasDisponibles();
-                recargarTablaRentas();
-                lblEstadoBarra.setText("Datos restaurados desde el respaldo.");
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error al restaurar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            }
+        int confirm = JOptionPane.showConfirmDialog(this, "¿Restaurar datos desde el respaldo? Se sobrescribirán los actuales.", "Restaurar", JOptionPane.YES_NO_OPTION);
+    if (confirm == JOptionPane.YES_OPTION) {
+        try {
+            GestorArchivosUtil.respaldarArchivoBinario("respaldos/peliculas.bak", "datos/peliculas.dat");
+            GestorArchivosUtil.respaldarArchivoBinario("respaldos/rentas.bak", "datos/rentas.dat");
+            recargarTablaPeliculas("", "Todos");
+            recargarComboPeliculasDisponibles();
+            recargarTablaRentas();
+            lblEstadoBarra.setText("Datos restaurados desde el respaldo.");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error al restaurar: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
+    }
     }//GEN-LAST:event_menuRestaurarActionPerformed
 
     private void menuSalirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuSalirActionPerformed
@@ -904,11 +932,11 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }//GEN-LAST:event_menuSalirActionPerformed
 
     private void menuBuscarReemplazarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuBuscarReemplazarActionPerformed
-        DialogBusquedaReemplazo dialogo = new DialogBusquedaReemplazo(this, true, gestorPeliculas);
-        dialogo.setLocationRelativeTo(this);
+        DialogBusquedaReemplazo dialogo = new DialogBusquedaReemplazo(this, gestorPeliculas, () -> {
+            recargarTablaPeliculas("", "Todos");
+            recargarComboPeliculasDisponibles();
+        });
         dialogo.setVisible(true);
-        recargarTablaPeliculas("", "Todos");
-        recargarComboPeliculasDisponibles();
     }//GEN-LAST:event_menuBuscarReemplazarActionPerformed
 
     private void menuLimpiarFormularioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuLimpiarFormularioActionPerformed
@@ -946,6 +974,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JProgressBar barraProgreso;
     private javax.swing.JButton btnActualizarPelicula;
     private javax.swing.JButton btnEliminarPelicula;
     private javax.swing.JButton btnEliminarRenta;
@@ -984,7 +1013,6 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel7;
     private javax.swing.JPanel jPanel8;
     private javax.swing.JPanel jPanel9;
-    private javax.swing.JProgressBar jProgressBar1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JScrollPane jScrollPane3;
